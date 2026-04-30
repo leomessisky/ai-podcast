@@ -1,0 +1,26 @@
+{
+  "name": "ai-podcast",
+  "version": "0.1.0",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "tsx src/server/index.ts",
+    "dev": "tsx watch src/server/index.ts",
+    "run:all": "tsx src/pipeline/index.ts",
+    "module:news": "tsx src/pipeline/news.ts",
+    "module:script": "tsx src/pipeline/script.ts",
+    "module:tts": "tsx src/pipeline/audio.ts",
+    "build": "tsc --noEmit"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "edge-tts": "^1.0.1",
+    "express": "^4.21.2"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.1",
+    "@types/node": "^22.14.1",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.3"
+  }
+}

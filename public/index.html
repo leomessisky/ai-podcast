@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI 播客日报</title>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+           background: #0f0f0f; color: #e8e8e8; min-height: 100vh; }
+    header { padding: 24px 32px; border-bottom: 1px solid #222;
+             display: flex; align-items: center; gap: 12px; }
+    header h1 { font-size: 20px; font-weight: 600; }
+    header a { margin-left: auto; font-size: 13px; color: #888;
+               text-decoration: none; border: 1px solid #333;
+               padding: 4px 10px; border-radius: 4px; }
+    header a:hover { border-color: #555; color: #ccc; }
+
+    .container { max-width: 800px; margin: 0 auto; padding: 32px 16px; }
+    .empty { text-align: center; color: #555; padding: 80px 0; font-size: 15px; }
+
+    .episode-card { background: #1a1a1a; border: 1px solid #222; border-radius: 10px;
+                    padding: 20px 24px; margin-bottom: 16px; cursor: pointer;
+                    transition: border-color .15s; }
+    .episode-card:hover { border-color: #444; }
+    .episode-card.active { border-color: #e05c1a; }
+
+    .ep-header { display: flex; align-items: flex-start; gap: 14px; }
+    .ep-date { font-size: 12px; color: #666; white-space: nowrap; padding-top: 3px; }
+    .ep-title { font-size: 16px; font-weight: 600; flex: 1; }
+    .ep-intro { font-size: 14px; color: #999; margin-top: 8px; line-height: 1.6; }
+
+    .player { margin-top: 16px; padding-top: 16px; border-top: 1px solid #2a2a2a; display: none; }
+    .player.show { display: block; }
+    .player audio { width: 100%; height: 36px; filter: invert(1) hue-rotate(180deg); }
+    .player-tabs { display: flex; gap: 2px; margin-top: 14px; }
+    .tab-btn { padding: 5px 14px; font-size: 13px; border: 1px solid #333; background: none;
+               color: #777; cursor: pointer; border-radius: 4px; }
+    .tab-btn.active { background: #222; color: #ccc; border-color: #444; }
+    .tab-content { display: none; margin-top: 12px; }
+    .tab-content.show { display: block; }
+    .script-box { font-size: 14px; line-height: 1.9; color: #ccc; max-height: 360px;
+                  overflow-y: auto; padding-right: 4px; }
+    .script-line-man  { color: #7db8f7; }
+    .script-line-woman { color: #f79ec0; }
+    .blog-box { font-size: 14px; line-height: 1.8; color: #ccc; max-height: 360px;
+                overflow-y: auto; }
+    .blog-box h1,.blog-box h2,.blog-box h3 { color: #e8e8e8; margin: 16px 0 8px; }
+    .blog-box h1 { font-size: 18px; } .blog-box h2 { font-size: 16px; }
+    .blog-box h3 { font-size: 14px; }
+    .blog-box p { margin-bottom: 10px; }
+    .blog-box ul { padding-left: 20px; margin-bottom: 10px; }
+    .blog-box li { margin-bottom: 4px; }
+    .blog-box hr { border: none; border-top: 1px solid #2a2a2a; margin: 16px 0; }
+
+    .trigger-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 24px; }
+    .trigger-btn { padding: 7px 16px; background: #e05c1a; border: none; color: #fff;
+                   border-radius: 6px; cursor: pointer; font-size: 14px; }
+    .trigger-btn:hover { background: #c44e15; }
+    .trigger-btn:disabled { opacity: .5; cursor: default; }
+    .trigger-status { font-size: 13px; color: #888; }
+
+    /* 新建节目面板 */
+    .new-panel { background: #1a1a1a; border: 1px solid #333; border-radius: 10px;
+                 padding: 20px 24px; margin-bottom: 24px; }
+    .new-panel-header { display: flex; align-items: center; justify-content: space-between;
+                        cursor: pointer; user-select: none; }
+    .new-panel-header h2 { font-size: 15px; font-weight: 600; color: #ccc; }
+    .new-panel-header .toggle-icon { color: #666; font-size: 18px; transition: transform .2s; }
+    .new-panel-header .toggle-icon.open { transform: rotate(180deg); }
+    .new-panel-body { display: none; margin-top: 16px; }
+    .new-panel-body.show { display: block; }
+    .panel-row { display: flex; gap: 12px; margin-bottom: 12px; align-items: center; }
+    .panel-row label { font-size: 13px; color: #888; white-space: nowrap; }
+    .panel-row input[type=date] { background: #111; border: 1px solid #333; color: #e8e8e8;
+                                   padding: 5px 10px; border-radius: 5px; font-size: 13px; }
+    .panel-row input[type=file] { font-size: 13px; color: #888; cursor: pointer; }
+    .panel-row input[type=file]::file-selector-button {
+      background: #2a2a2a; border: 1px solid #444; color: #ccc; padding: 4px 10px;
+      border-radius: 4px; cursor: pointer; font-size: 13px; margin-right: 8px; }
+    .md-textarea { width: 100%; height: 180px; background: #111; border: 1px solid #333;
+                   color: #ccc; padding: 10px 12px; border-radius: 6px; font-size: 13px;
+                   font-family: 'Courier New', monospace; line-height: 1.6; resize: vertical;
+                   margin-bottom: 12px; }
+    .md-textarea:focus { outline: none; border-color: #555; }
+    .md-hint { font-size: 12px; color: #555; margin-bottom: 12px; }
+    .panel-actions { display: flex; align-items: center; gap: 12px; }
+    .submit-btn { padding: 8px 20px; background: #e05c1a; border: none; color: #fff;
+                  border-radius: 6px; cursor: pointer; font-size: 14px; font-weight: 500; }
+    .submit-btn:hover { background: #c44e15; }
+    .submit-btn:disabled { opacity: .5; cursor: default; }
+    .submit-status { font-size: 13px; color: #888; }
+
+    .pagination { display: flex; justify-content: center; gap: 8px; margin-top: 32px; }
+    .page-btn { padding: 6px 14px; border: 1px solid #333; background: none; color: #777;
+                cursor: pointer; border-radius: 4px; font-size: 13px; }
+    .page-btn:hover { border-color: #555; color: #ccc; }
+    .page-btn.active { background: #e05c1a; border-color: #e05c1a; color: #fff; }
+    .page-btn:disabled { opacity: .3; cursor: default; }
+  </style>
+</head>
+<body>
+  <header>
+    <span style="font-size:22px">🎙️</span>
+    <h1>AI 播客日报</h1>
+    <a href="/rss.xml" target="_blank">RSS 订阅</a>
+  </header>
+
+  <div class="container">
+    <!-- 新建节目面板 -->
+    <div class="new-panel">
+      <div class="new-panel-header" onclick="togglePanel()">
+        <h2>➕ 新建节目</h2>
+        <span class="toggle-icon" id="panelIcon">▾</span>
+      </div>
+      <div class="new-panel-body" id="panelBody">
+        <div class="panel-row">
+          <label>日期</label>
+          <input type="date" id="inputDate">
+        </div>
+        <div class="panel-row">
+          <label>上传 .md</label>
+          <input type="file" id="fileInput" accept=".md,text/markdown,text/plain" onchange="onFileChange()">
+        </div>
+        <p class="md-hint">或直接粘贴 Markdown 内容：</p>
+        <textarea class="md-textarea" id="mdContent" placeholder="# AI 新闻汇总..."></textarea>
+        <div class="panel-actions">
+          <button class="submit-btn" id="submitBtn" onclick="submitGenerate()">⚡ 开始生成</button>
+          <span class="submit-status" id="submitStatus"></span>
+        </div>
+      </div>
+    </div>
+
+    <div id="list"></div>
+    <div class="pagination" id="pagination"></div>
+  </div>
+
+  <script>
+    let currentPage = 1
+    let activeDate = null
+
+    async function load(page = 1) {
+      currentPage = page
+      const res = await fetch(`/api/episodes?page=${page}`)
+      const { items, total, pageSize } = await res.json()
+      renderList(items)
+      renderPagination(total, pageSize, page)
+    }
+
+    function renderList(episodes) {
+      const el = document.getElementById('list')
+      if (!episodes.length) {
+        el.innerHTML = '<div class="empty">暂无节目<br><small>运行 pnpm module:news 开始生成第一期</small></div>'
+        return
+      }
+      el.innerHTML = episodes.map(ep => `
+        <div class="episode-card ${activeDate === ep.date ? 'active' : ''}"
+             data-date="${ep.date}" onclick="toggleEpisode(this, '${ep.date}')">
+          <div class="ep-header">
+            <div class="ep-date">${ep.date}</div>
+            <div class="ep-title">${ep.title}</div>
+          </div>
+          <div class="ep-intro">${ep.intro || ''}</div>
+          <div class="player ${activeDate === ep.date ? 'show' : ''}" id="player-${ep.date}">
+            <audio controls src="/audio/${ep.date}.mp3"></audio>
+            <div class="player-tabs">
+              <button class="tab-btn active" onclick="switchTab(event,'${ep.date}','script')">对话稿</button>
+              <button class="tab-btn" onclick="switchTab(event,'${ep.date}','blog')">博客</button>
+            </div>
+            <div class="tab-content show" id="tab-script-${ep.date}">
+              <div class="script-box">${formatScript(ep.script || '')}</div>
+            </div>
+            <div class="tab-content" id="tab-blog-${ep.date}">
+              <div class="blog-box" id="blog-rendered-${ep.date}">${ep.blog ? marked.parse(ep.blog) : ''}</div>
+            </div>
+          </div>
+        </div>`).join('')
+    }
+
+    function formatScript(script) {
+      return script.split('\n').filter(l => l.trim()).map(line => {
+        if (line.startsWith('男：')) return `<div class="script-line-man">${line}</div>`
+        if (line.startsWith('女：')) return `<div class="script-line-woman">${line}</div>`
+        return `<div>${line}</div>`
+      }).join('')
+    }
+
+    async function toggleEpisode(card, date) {
+      if (activeDate === date) {
+        activeDate = null
+        card.classList.remove('active')
+        document.getElementById(`player-${date}`).classList.remove('show')
+        return
+      }
+      // 收起上一个
+      if (activeDate) {
+        document.querySelector(`[data-date="${activeDate}"]`)?.classList.remove('active')
+        document.getElementById(`player-${activeDate}`)?.classList.remove('show')
+      }
+      activeDate = date
+      card.classList.add('active')
+      // 如果 script 还没加载，拉一次详情
+      const player = document.getElementById(`player-${date}`)
+      const scriptBox = player.querySelector('.script-box')
+      if (!scriptBox.innerHTML) {
+        const ep = await fetch(`/api/episodes/${date}`).then(r => r.json())
+        scriptBox.innerHTML = formatScript(ep.script || '')
+        document.getElementById(`blog-rendered-${date}`).innerHTML = ep.blog ? marked.parse(ep.blog) : ''
+      }
+      player.classList.add('show')
+    }
+
+    function switchTab(e, date, tab) {
+      e.stopPropagation()
+      const player = document.getElementById(`player-${date}`)
+      player.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'))
+      player.querySelectorAll('.tab-content').forEach(c => c.classList.remove('show'))
+      e.target.classList.add('active')
+      document.getElementById(`tab-${tab}-${date}`).classList.add('show')
+    }
+
+    function renderPagination(total, pageSize, current) {
+      const pages = Math.ceil(total / pageSize)
+      if (pages <= 1) { document.getElementById('pagination').innerHTML = ''; return }
+      document.getElementById('pagination').innerHTML =
+        Array.from({ length: pages }, (_, i) => i + 1)
+          .map(p => `<button class="page-btn ${p === current ? 'active' : ''}"
+                       onclick="load(${p})">${p}</button>`).join('')
+    }
+
+    // 初始化日期为今天
+    document.getElementById('inputDate').value = new Date().toISOString().slice(0, 10)
+
+    function togglePanel() {
+      const body = document.getElementById('panelBody')
+      const icon = document.getElementById('panelIcon')
+      const open = body.classList.toggle('show')
+      icon.classList.toggle('open', open)
+    }
+
+    function onFileChange() {
+      const file = document.getElementById('fileInput').files[0]
+      if (!file) return
+      const reader = new FileReader()
+      reader.onload = e => { document.getElementById('mdContent').value = e.target.result }
+      reader.readAsText(file, 'utf-8')
+    }
+
+    async function submitGenerate() {
+      const date = document.getElementById('inputDate').value
+      const markdown = document.getElementById('mdContent').value.trim()
+      const btn = document.getElementById('submitBtn')
+      const status = document.getElementById('submitStatus')
+
+      if (!markdown) { status.textContent = '❌ 请先粘贴或上传新闻 Markdown 内容'; return }
+
+      btn.disabled = true
+      status.textContent = '⏳ 生成中，约 2-3 分钟...'
+      try {
+        const res = await fetch('/api/trigger', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ date, markdown }),
+        })
+        const data = await res.json()
+        if (data.error) throw new Error(data.error)
+        status.textContent = `✅ 已生成 ${data.date}`
+        document.getElementById('mdContent').value = ''
+        document.getElementById('fileInput').value = ''
+        load(1)
+      } catch (err) {
+        status.textContent = `❌ ${err.message}`
+      } finally {
+        btn.disabled = false
+      }
+    }
+
+    load()
+  </script>
+</body>
+</html>

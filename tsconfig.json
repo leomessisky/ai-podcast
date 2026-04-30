@@ -1,0 +1,28 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "lib": ["ES2022"],
+    "outDir": "./dist",
+    "rootDir": "./src",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "paths": {
+      "@/*": ["./src/*"]
+    }
+  },
+  "include": ["src/**/*"],
+  "exclude": [
+    "node_modules",
+    "dist",
+    "src/pipeline/wss_test.ts",
+    "src/pipeline/edge_tts_probe.ts",
+    "src/pipeline/edge_tts_v2.ts",
+    "src/pipeline/mp3_test.ts",
+    "src/pipeline/minimax_test.ts",
+    "src/pipeline/tts.test.ts"
+  ]
+}

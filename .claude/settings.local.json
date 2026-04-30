@@ -1,0 +1,31 @@
+{
+  "permissions": {
+    "allow": [
+      "WebFetch(domain:github.com)",
+      "WebFetch(domain:raw.githubusercontent.com)",
+      "Bash(npm install:*)",
+      "Bash(npm show:*)",
+      "Bash(npx tsc:*)",
+      "Bash(edge-tts --version)",
+      "Bash(npx tsx:*)",
+      "Bash(echo \"exit: $?\")",
+      "Bash(node --input-type=module -e \":*)",
+      "Bash(ffmpeg -version)",
+      "Bash(python -m edge_tts --version)",
+      "Bash(npx tsx -e \":*)",
+      "Bash(where ffmpeg:*)",
+      "Bash(winget list:*)",
+      "Bash(curl -s http://localhost:3000/api/episodes)",
+      "Bash(netstat -ano)",
+      "Read(//d/DUCC/ai-podcast/**)",
+      "Bash(xargs taskkill:*)",
+      "Bash(node -e \"console.log\\(require\\(''./node_modules/ai/package.json''\\).version\\)\")",
+      "Bash(node -e \"console.log\\(require\\(''./node_modules/@ai-sdk/openai-compatible/package.json''\\).version\\)\")",
+      "Bash(.env:*)",
+      "Bash(xargs -I{} taskkill /PID {} /F)",
+      "Bash(findstr \":3000 \")",
+      "Bash(taskkill /PID 27892 /F)",
+      "Bash(cmd /c \"taskkill /PID 27892 /F\")"
+    ]
+  }
+}
